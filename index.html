@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Extracción Real - Web Scraper Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6 font-sans relative">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <header class="border-b border-slate-800 pb-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-indigo-400">Web Scraper Pro - Motor Deep Scrape</h1>
+                <p class="text-sm text-slate-400">Extracción de servidores de video reales para apps IPTV</p>
+            </div>
+            <span class="px-3 py-1 bg-rose-950 text-rose-400 border border-rose-800 rounded-full text-xs font-semibold">Buscador de Reproductores Activo</span>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div class="md:col-span-1 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-lg">
+                <h2 class="text-lg font-semibold text-slate-200 border-b border-slate-800 pb-2">Parámetros de Tarea</h2>
+                
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">URL del Catálogo</label>
+                    <input type="text" id="targetUrl" value="https://cuevana.is/peliculas" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Modo Proxy CORS</label>
+                    <select id="proxyMode" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <option value="corsproxy">CORSProxy.io (Recomendado)</option>
+                        <option value="allorigins">AllOrigins API</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Tipo de Extracción</label>
+                    <select id="scrapeMode" class="w-full bg-indigo-950 border border-indigo-700 rounded-lg px-3 py-2 text-sm text-indigo-100 focus:outline-none focus:border-indigo-400">
+                        <option value="deep">Extracción Profunda (Buscar Video/IFrame Real)</option>
+                        <option value="fast">Extracción Rápida (Solo URLs de la página)</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400 mt-1">La profunda toma más tiempo porque visita película por película en segundo plano.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Selectores CSS (Opcional)</label>
+                    <input type="text" id="customSelector" value="" placeholder="Ej: .peliculas-item a" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button onclick="startRealScraping()" id="startBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg text-sm transition shadow-md">
+                    Ejecutar Extracción
+                </button>
+            </div>
+
+            <!-- Consola -->
+            <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col shadow-lg">
+                <h2 class="text-lg font-semibold text-slate-200 border-b border-slate-800 pb-2 mb-3">Consola de Operaciones</h2>
+                <div id="consoleLog" class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-emerald-400 h-96 overflow-y-auto space-y-1">
+                    <span class="text-slate-500">[Sistema] Listo. Selecciona "Extracción Profunda" para obtener el reproductor real.</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Resultados -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-lg">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h2 class="text-lg font-semibold text-slate-200">Datos Extraídos</h2>
+                <button onclick="exportM3u()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs px-4 py-1.5 rounded-lg border border-indigo-500 transition shadow-md">
+                    ▶ Abrir Panel M3U (IPTV)
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-xs">
+                        <tr>
+                            <th class="p-3">Título de Película</th>
+                            <th class="p-3">Tipo de Origen</th>
+                            <th class="p-3">URL Real (Servidor/Video)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTable" class="divide-y divide-slate-800">
+                        <tr>
+                            <td colspan="3" class="p-4 text-center text-slate-500">Sin datos extraídos.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL M3U -->
+    <div id="m3uModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-4xl flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center p-4 border-b border-slate-800">
+                <h3 class="text-lg font-bold text-indigo-400">Panel M3U para Base de Datos</h3>
+                <button onclick="closeM3uModal()" class="text-slate-400 hover:text-rose-400">X</button>
+            </div>
+            <div class="p-4 flex-grow">
+                <textarea id="m3uTextarea" class="w-full h-80 bg-slate-950 border border-slate-700 rounded-lg p-4 text-emerald-400 font-mono text-sm focus:outline-none" spellcheck="false"></textarea>
+            </div>
+            <div class="p-4 border-t border-slate-800 flex justify-end space-x-3">
+                <button onclick="copyM3u()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm">Copiar al Portapapeles</button>
+                <button onclick="closeM3uModal()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm border border-slate-700">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let extractedData = [];
+
+        function logMessage(msg, type = 'info') {
+            const consoleBox = document.getElementById('consoleLog');
+            const colorClass = type === 'error' ? 'text-rose-400' : type === 'success' ? 'text-emerald-400' : type === 'warn' ? 'text-amber-400' : 'text-slate-300';
+            consoleBox.innerHTML += `<div class="${colorClass}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        async function fetchWithProxy(url, proxyMode) {
+            let fetchUrl = proxyMode === 'corsproxy' ? `https://corsproxy.io/?${encodeURIComponent(url)}` : `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+            const response = await fetch(fetchUrl);
+            if (!response.ok) throw new Error("Error HTTP");
+            const rawData = await response.text();
+            return proxyMode === 'allorigins' ? JSON.parse(rawData).contents : rawData;
+        }
+
+        async function startRealScraping() {
+            const urlInput = document.getElementById('targetUrl').value.trim();
+            const proxyMode = document.getElementById('proxyMode').value;
+            const scrapeMode = document.getElementById('scrapeMode').value;
+            let selectorInput = document.getElementById('customSelector').value.trim();
+            const btn = document.getElementById('startBtn');
+            
+            if(!urlInput) return alert("Introduce una URL.");
+
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            document.getElementById('consoleLog').innerHTML = '';
+            extractedData = [];
+            const tbody = document.getElementById('resultsTable');
+            tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-indigo-400">Analizando el catálogo principal...</td></tr>';
+
+            logMessage(`Paso 1: Obteniendo catálogo principal de: ${urlInput}`);
+
+            try {
+                const htmlContent = await fetchWithProxy(urlInput, proxyMode);
+                const doc = new DOMParser().parseFromString(htmlContent, 'text/html');
+                
+                if (!selectorInput) {
+                    selectorInput = 'a[href]'; // Básico si está vacío
+                    logMessage("Buscando todos los enlaces del catálogo...");
+                }
+                
+                const elements = doc.querySelectorAll(selectorInput);
+                let tempLinks = [];
+
+                elements.forEach((el) => {
+                    const href = el.getAttribute('href');
+                    let text = (el.textContent || '').trim().replace(/\s+/g, ' ');
+                    if (text === '') text = el.querySelector('img') ? el.querySelector('img').getAttribute('alt') || 'Película' : '';
+                    
+                    if (href && href.length > 5 && !href.includes('javascript:') && text.length > 2) {
+                        try {
+                            const absoluteLink = new URL(href, urlInput).href;
+                            // Evitar duplicados
+                            if(!tempLinks.find(i => i.link === absoluteLink)) {
+                                tempLinks.push({ title: text, link: absoluteLink, tag: 'Página Web' });
+                            }
+                        } catch(e) {}
+                    }
+                });
+
+                logMessage(`Se encontraron ${tempLinks.length} películas en el catálogo.`, 'success');
+
+                // PASO 2: EXTRACCIÓN PROFUNDA (DEEP SCRAPING)
+                if (scrapeMode === 'deep' && tempLinks.length > 0) {
+                    logMessage(`► INICIANDO EXTRACCIÓN PROFUNDA... Se visitarán ${tempLinks.length} páginas para buscar los servidores. Esto tomará tiempo.`, 'warn');
+                    
+                    for (let i = 0; i < tempLinks.length; i++) {
+                        let item = tempLinks[i];
+                        logMessage(`[${i+1}/${tempLinks.length}] Analizando reproductor de: ${item.title.substring(0,30)}...`);
+                        
+                        try {
+                            const detailHtml = await fetchWithProxy(item.link, proxyMode);
+                            const detailDoc = new DOMParser().parseFromString(detailHtml, 'text/html');
+                            
+                            // Lógica para buscar el video real (IFrames, etiquetas de video o links m3u8)
+                            let realVideoUrl = null;
+                            let sourceType = 'No detectado';
+
+                            // 1. Buscar etiqueta <video> directa
+                            const videoTag = detailDoc.querySelector('video source, video');
+                            if (videoTag && videoTag.src) {
+                                realVideoUrl = videoTag.src;
+                                sourceType = 'Archivo Video Directo';
+                            }
+                            // 2. Buscar Iframes (Reproductores incrustados como Fembed, Netu, etc)
+                            if (!realVideoUrl) {
+                                const iframes = detailDoc.querySelectorAll('iframe');
+                                for (let iframe of iframes) {
+                                    if (iframe.src && !iframe.src.includes('youtube') && !iframe.src.includes('facebook') && !iframe.src.includes('ads')) {
+                                        realVideoUrl = iframe.src;
+                                        if(!realVideoUrl.startsWith('http')) realVideoUrl = 'https:' + realVideoUrl;
+                                        sourceType = 'Servidor de Video (IFrame)';
+                                        break; 
+                                    }
+                                }
+                            }
+
+                            // Actualizar el item si encontró algo
+                            if (realVideoUrl) {
+                                item.link = realVideoUrl;
+                                item.tag = sourceType;
+                                logMessage(`¡Servidor encontrado! -> ${realVideoUrl}`, 'success');
+                            } else {
+                                logMessage(`No se encontró reproductor visible, se mantiene enlace de la página.`, 'error');
+                            }
+
+                        } catch(e) {
+                            logMessage(`Error escaneando la película: ${e.message}`, 'error');
+                        }
+                    }
+                }
+
+                extractedData = tempLinks;
+                
+                // Pintar tabla
+                tbody.innerHTML = '';
+                extractedData.forEach(item => {
+                    const rowClass = item.tag.includes('Servidor') || item.tag.includes('Video') ? 'bg-emerald-950/20' : '';
+                    const linkColor = item.tag.includes('Servidor') || item.tag.includes('Video') ? 'text-emerald-400' : 'text-indigo-400';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/50 border-b border-slate-800 ${rowClass}">
+                            <td class="p-3 font-medium text-slate-100 max-w-xs truncate">${escapeHtml(item.title)}</td>
+                            <td class="p-3 text-slate-400 font-mono text-[10px] uppercase">${item.tag}</td>
+                            <td class="p-3 ${linkColor} font-mono text-xs max-w-xs truncate">
+                                <a href="${escapeHtml(item.link)}" target="_blank" class="hover:underline">${escapeHtml(item.link)}</a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                logMessage(`✅ Proceso finalizado por completo.`, 'success');
+
+            } catch (error) {
+                logMessage(`Error Crítico: ${error.message}`, 'error');
+                tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-rose-400">Fallo en la conexión.</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+            }
+        }
+
+        function exportM3u() {
+            if(extractedData.length === 0) return alert("No hay datos extraídos.");
+            let m3uContent = "#EXTM3U\n";
+            extractedData.forEach(item => {
+                m3uContent += `#EXTINF:-1 tvg-id="" tvg-name="${item.title}" tvg-logo="" group-title="Películas",${item.title}\n${item.link}\n\n`;
+            });
+            document.getElementById('m3uTextarea').value = m3uContent;
+            document.getElementById('m3uModal').classList.remove('hidden');
+        }
+
+        function closeM3uModal() {
+            document.getElementById('m3uModal').classList.add('hidden');
+        }
+
+        function copyM3u() {
+            const textarea = document.getElementById('m3uTextarea');
+            textarea.select();
+            document.execCommand('copy');
+            alert("Lista copiada para tu panel.");
+        }
+    </script>
+</body>
+</html>
